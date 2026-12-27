@@ -35,3 +35,7 @@ npm install && npx playwright install chromium && npm test
 ```
 
 The tests check each move, simulate 10 minutes of bot matches per planet, and play a full run.
+
+## Unity port
+
+The game is moving to Unity. See [docs/UNITY_PORT.md](docs/UNITY_PORT.md) for the plan.
