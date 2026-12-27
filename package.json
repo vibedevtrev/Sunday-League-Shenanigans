@@ -1,0 +1,10 @@
+{
+  "name": "sunday-league-shenanigans",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes http-server -c-1 .",
+    "test": "for j in moves balance0 balance1 balance2 run touch; do node tests/play.js $j || exit 1; done"
+  },
+  "devDependencies": { "playwright": "^1.56.0", "three": "0.160.0" }
+}
