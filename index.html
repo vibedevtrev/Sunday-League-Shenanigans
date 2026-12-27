@@ -109,7 +109,7 @@ const L=48,W=30,H=22,GH=6.2,GW=13,PADS=[[-14,-25],[14,-25],[-14,25],[14,25]],CD=
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a=1,b=0)=>b+Math.random()*(a-b);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const run={planet:0,you:0,foe:0,ups:{}},up=k=>run.ups[k]||0;
-let mode='demo',cam={yaw:0,pitch:-.12,auto:false},touch=matchMedia('(pointer:coarse)').matches,shake=0,stop=0,slow=1,fov=62,clock=0,phase=0,after=null,armed=false,charge=-1,cd={hole:0,split:0,blink:0},muted=false,frozen=0,lastTeam=0,punch=0,strikeBuf=0,airSlow=0,passHold=-1,lookUp=0;
+let mode='demo',cam={yaw:0,pitch:-.12,auto:false},touch=matchMedia('(pointer:coarse)').matches,shake=0,stop=0,slow=1,fov=62,clock=0,phase=0,after=null,armed=false,charge=-1,cd={hole:0,split:0,blink:0},muted=false,frozen=0,lastTeam=0,punch=0,strikeBuf=0,airSlow=0,passHold=-1,lookUp=0,koTeam=0;
 const goalW=t=>t===1?GW*(1+.15*up('wide')):GW;  /* width of the goal that team t defends */
 
 /* ---------- scene ---------- */
@@ -238,7 +238,7 @@ function bot(p,dt){const t=p.team,sk=t?PLANETS[run.planet].skill:.9,sp=TUNE.botS
  if(p.role==='field'&&!ball.owner&&ball.last!==p&&ball.hole<=0&&ball.pos.y>2.5&&ball.pos.y<6.5&&ball.vel.y<3&&Math.hypot(ball.pos.x-p.pos.x,ball.pos.z-p.pos.z)<2.4){if(p.ground&&Math.random()<.12)jump(p);
   else if(!p.ground&&ball.pos.distanceTo(p.pos.clone().setY(p.pos.y+1.8))<1.9&&Math.abs(A-p.pos.z)<30){const v=aimAt((rnd(2)-1)*goalW(1-t)*.6,rnd(4,1),A,rnd(38,30)*(.75+.25*sk));kick(p,ball,v);ball.curve=0;p.flip=.42;ringAt(ball.pos,v.clone().normalize(),3,'#fff',.3);burst(ball.pos,16,'#fff3dc',10,.2);thump(.5);return}}
  if(ball.owner===p){p.hold+=dt;const[on,od]=near(p,opp),d=Math.abs(A-p.pos.z);
-  if(p.role==='keeper'){steer(p,0,sg*2,dt);if(p.hold>.8){const m=mates.filter(q=>q!==p).sort((a,b)=>near(b,opp)[1]-near(a,opp)[1])[0];pass(p,m)}return}
+  if(p.role==='keeper'){steer(p,0,sg*2,dt);if(p.hold>.8){const m=mates.filter(q=>q!==p).sort((a,b)=>near(b,opp)[1]-near(a,opp)[1])[0];if(Math.random()<.55)lob(p,m.pos.x,p.pos.z+sg*rnd(48,34));else pass(p,m)}return}
   let tx=p.pos.x*.75,tz=A;if(on&&od<6&&(on.pos.z-p.pos.z)*sg>-1)tx=p.pos.x+(p.pos.x>=on.pos.x?1:-1)*7;go(p,clamp(tx,-W+2,W-2),p.pos.z+sg*7,sp*.92,dt);
   if(p.think<=0){p.think=rnd(.6,.3);const q=t?mates.find(m=>m!==p&&m.role==='field'):me,qd=q&&Math.abs(A-q.pos.z);if(q&&q!==p&&q.stun<=0&&d<42&&d>8&&qd<27&&Math.random()<(t?.3:.45))return lobTo(p,q);
    if(d<30&&(Math.random()<.5*sk||od<3.5||d<14)){const gw=goalW(1-t)/2,v=V((rnd(2)-1)*gw*1.15-ball.pos.x,0,A-ball.pos.z).normalize(),s=rnd(41,30)*(.75+.25*sk);v.y=rnd(.17,.05);kick(p,ball,v.multiplyScalar(s));ball.curve=0;thump(.35);ringAt(ball.pos,v.clone().normalize(),2,'#fff',.25)}
@@ -252,7 +252,7 @@ function bot(p,dt){const t=p.team,sk=t?PLANETS[run.planet].skill:.9,sp=TUNE.botS
  if(ball.owner&&ball.owner.team!==t&&ball.pos.distanceTo(p.pos)<3.4&&p.think<=0){p.think=rnd(.7,.35)/sk;if(Math.random()<.5*sk){p.face=Math.atan2(ball.owner.pos.x-p.pos.x,ball.owner.pos.z-p.pos.z);tackle(p)}}}
 
 /* ---------- simulation ---------- */
-function kickoff(){balls.forEach(b=>b.main||scene.remove(b.m));balls=[ball];Object.assign(ball,{owner:null,last:null,hole:0,curve:0,lock:0,fire:0,pad:0});strikeBuf=0;passHold=-1;ball.pos.set(0,3,0);ball.vel.set(0,0,0);charge=-1;armed=false;phase=0;frozen=.9;
+function kickoff(){balls.forEach(b=>b.main||scene.remove(b.m));balls=[ball];Object.assign(ball,{owner:null,last:null,hole:0,curve:0,lock:0,fire:0,pad:0});strikeBuf=0;passHold=-1;ball.pos.set(0,3,koTeam?-7:4);ball.vel.set(0,0,0);charge=-1;armed=false;phase=0;frozen=.9;
  const at=[[0,10],[-13,17],[0,45],[5,-13],[-10,-19],[0,-45]];ps.forEach((p,i)=>{p.pos.set(at[i][0],0,at[i][1]);p.vel.set(0,0,0);p.face=p.team?0:Math.PI;p.stun=p.tk=p.hold=p.flip=p.slam=0;p.ground=true;p.size=(i===5&&PLANETS[run.planet].boss)?1.85:1;p.m.scale.setScalar(p.size)});cam.yaw=0;cam.pitch=-.12;goals[1].scale.x=goalW(1)/GW}
 function wall(b,n,v){if(v<9||!b.main)return;const c=clamp(v/50,0,1);ringAt(b.pos,n,1.5+4*c,'#fff',.3);burst(b.pos,24*c|0,'#fff',10*c+3,.16);shake=Math.max(shake,.5*c);snd(240,70,.14,'sine',.3+.5*c);noise(.08,1600,.4*c)}
 function step(dt){clock+=dt;frozen-=dt;for(const k in cd)cd[k]=Math.max(0,cd[k]-dt);const P=PLANETS[run.planet];
@@ -284,7 +284,7 @@ function step(dt){clock+=dt;frozen-=dt;for(const k in cd)cd[k]=Math.max(0,cd[k]-
    if(p===me&&mode==='play'&&(charge>=0||strikeBuf>0||(!me.ground&&b.pos.y>2.2)))continue;
    b.owner=p;p.hold=0;p.think=.35;b.curve=0;lastTeam=p.team;if(p.human){snd(330,300,.06,'sine',.15);if(armed)say('Split shot ready',.7)}break}}
  balls=balls.filter(b=>{if(b.life>0)return true;scene.remove(b.m);return false})}
-function scored(t,b){b.owner=null;phase=1.9;slow=.3;shake=1.3;stop=.12;fov=84;goals[1-t].userData.w=1;ringAt(b.pos,V(0,0,1),12,'#fff',.7);thump(1);burst(b.pos,130,t?'#2f6bff':'#ffd23f',20,.32,1.3);burst(b.pos,60,'#fff3dc',14,.25,1.2);
+function scored(t,b){koTeam=1-t;b.owner=null;phase=1.9;slow=.3;shake=1.3;stop=.12;fov=84;goals[1-t].userData.w=1;ringAt(b.pos,V(0,0,1),12,'#fff',.7);thump(1);burst(b.pos,130,t?'#2f6bff':'#ffd23f',20,.32,1.3);burst(b.pos,60,'#fff3dc',14,.25,1.2);
  if(mode!=='play'){after=kickoff;return}
  t?run.foe++:run.you++;hud();noise(1.8,900,.5);snd(t?300:520,t?120:1040,.5,'triangle',.3);say(t?'They score':'Goal!',1.5);
  after=()=>{const w=TUNE.goalsToWin;if(run.foe>=w)return end(false);if(run.you>=w){if(run.planet===PLANETS.length-1)return end(true);run.planet++;run.you=run.foe=0;drawPlanet();hud();return choose()}if(t===0)choose();else kickoff()}}
@@ -302,7 +302,7 @@ function grab(){for(const k in K)K[k]=0;charge=-1;passHold=-1;cam.auto=wantAuto;
 function release(){if(document.pointerLockElement)document.exitPointerLock()}
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)cam.auto=false;else if(mode==='play'&&!cam.auto)pause()});
 document.addEventListener('pointerlockerror',()=>{cam.auto=true});
-$('go').onclick=()=>{audio();if(mode==='pause')return play();if(mode==='over'||mode==='demo'){if(!run.keep)Object.assign(run,{planet:0,you:0,foe:0,ups:{}});run.keep=0;cd={hole:0,split:0,blink:0};drawPlanet();kickoff();play();say('First to 3',1.2)}};
+$('go').onclick=()=>{audio();if(mode==='pause')return play();if(mode==='over'||mode==='demo'){koTeam=0;if(!run.keep)Object.assign(run,{planet:0,you:0,foe:0,ups:{}});run.keep=0;cd={hole:0,split:0,blink:0};drawPlanet();kickoff();play();say('First to 3',1.2)}};
 $('cards').onclick=e=>{const b=e.target.closest('button');if(b)take(+b.dataset.i)};
 const K={w:0,a:0,s:0,d:0},joy={x:0,y:0},map={KeyW:'w',ArrowUp:'w',KeyA:'a',ArrowLeft:'a',KeyS:'s',ArrowDown:'s',KeyD:'d',ArrowRight:'d'};
 const down=()=>{if(mode!=='play'||frozen>0||me.stun>0||phase!==0)return;if(!me.ground&&me.pos.y>.4&&ball.owner!==me||canStrike()&&me.pos.y>.8){canStrike()?strike():strikeBuf=.4;return}if(charge<0)charge=0},upS=()=>{if(charge>=0){const c=charge;charge=-1;if(mode==='play'&&me.stun<=0&&phase===0)shoot(c)}};
